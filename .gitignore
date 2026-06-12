@@ -1,0 +1,23 @@
+# Virtualenv / packaging
+.venv/
+__pycache__/
+*.egg-info/
+build/
+dist/
+
+# Tool caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Runtime artifacts (demo output, caches, downloaded filings, local DBs)
+artifacts/
+*.sqlite
+
+# OS noise
+.DS_Store

@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{{ r.company.ticker }} FY{{ r.current_year }} — SEC Filings Analyst</title>
+<style>
+  :root { --added:#b42318; --removed:#067647; --modified:#b54708; --unchanged:#475467; }
+  body { font-family: Georgia, 'Times New Roman', serif; color:#1d2939; margin:0;
+         background:#f8f9fb; line-height:1.55; }
+  main { max-width: 880px; margin: 0 auto; padding: 2.5rem 1.5rem 4rem; }
+  h1, h2, h3 { font-family: 'Helvetica Neue', Arial, sans-serif; color:#101828; }
+  h1 { font-size:1.6rem; border-bottom:3px solid #101828; padding-bottom:.5rem; }
+  h2 { font-size:1.2rem; margin-top:2.2rem; }
+  .meta { color:#667085; font-size:.9rem; }
+  table { border-collapse:collapse; width:100%; font-size:.92rem;
+          font-family:'Helvetica Neue', Arial, sans-serif; }
+  th, td { text-align:left; padding:.45rem .6rem; border-bottom:1px solid #e4e7ec; }
+  th { background:#f2f4f7; font-size:.78rem; text-transform:uppercase; letter-spacing:.04em; }
+  .badge { display:inline-block; padding:.1rem .55rem; border-radius:999px; color:#fff;
+           font-size:.72rem; font-weight:700; letter-spacing:.05em;
+           font-family:'Helvetica Neue', Arial, sans-serif; }
+  .badge.added { background:var(--added); } .badge.removed { background:var(--removed); }
+  .badge.modified { background:var(--modified); } .badge.unchanged { background:var(--unchanged); }
+  .diffline { margin:.2rem 0; font-size:.92rem; }
+  .diffline.added { color:var(--added); } .diffline.removed { color:var(--removed); }
+  .gauge { background:#e4e7ec; border-radius:6px; height:12px; width:240px;
+           display:inline-block; vertical-align:middle; }
+  .gauge > span { display:block; height:12px; border-radius:6px; background:#175cd3; }
+  .quote { border-left:3px solid #d0d5dd; margin:.5rem 0; padding:.2rem .8rem; color:#344054; }
+  .anchor { color:#667085; font-size:.78rem; font-family:ui-monospace, Menlo, monospace; }
+  .brief { background:#fff; border:1px solid #e4e7ec; border-radius:8px; padding:1rem 1.2rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>{{ r.company.name }} ({{ r.company.ticker }}) — FY{{ r.current_year }} {{ r.form }}</h1>
+  <p class="meta">Generated {{ r.generated_on.isoformat() }} · compares
+     FY{{ r.prior_year }} → FY{{ r.current_year }}</p>
+
+  <h2>Executive brief</h2>
+  <p class="brief">{{ r.executive_brief }}</p>
+
+  <h2>Risk factor changes (Item 1A)</h2>
+  <table>
+    <tr><th>Status</th><th>Risk factor</th><th>Similarity</th></tr>
+    {% for c in r.diff.changes %}
+    <tr>
+      <td><span class="badge {{ c.status.value }}">{{ c.status.value | status_label }}</span></td>
+      <td>{{ c.title }}</td>
+      <td>{{ "%.2f" % c.similarity if c.similarity is not none else "—" }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  <p class="meta">{{ r.diff.summary_counts["added"] }} added ·
+     {{ r.diff.summary_counts["removed"] }} removed ·
+     {{ r.diff.summary_counts["modified"] }} modified ·
+     {{ r.diff.summary_counts["unchanged"] }} unchanged</p>
+
+  {% for c in r.diff.changes if c.status.value == "modified" %}
+  <h3>What changed: {{ c.title }}</h3>
+  {% for s in c.sentence_changes %}
+  <p class="diffline {{ s.kind }}">{{ "+" if s.kind == "added" else "−" }} {{ s.text }}</p>
+  {% endfor %}
+  {% endfor %}
+
+  <h2>Section summaries (FY{{ r.current_year }})</h2>
+  {% for item, summary in r.summaries.items() %}
+  <h3>Item {{ item }}</h3>
+  <ul>
+    {% for b in summary.bullets %}
+    <li>{{ b.text }}
+      {% if b.anchors %}<span class="anchor">[{{ b.anchors | join(", ") }}]</span>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% endfor %}
+
+  <h2>MD&amp;A tone (Item 7)</h2>
+  <table>
+    <tr><th>Metric</th><th>FY{{ r.prior_year }}</th><th>FY{{ r.current_year }}</th><th></th></tr>
+    <tr>
+      <td>Optimism score</td>
+      <td>{{ "%.3f" % r.prior_sentiment.optimism_score }}</td>
+      <td>{{ "%.3f" % r.sentiment.optimism_score }}</td>
+      <td><span class="gauge"><span style="width: {{ r.sentiment.optimism_score | pct }}">
+          </span></span></td>
+    </tr>
+    <tr>
+      <td>Risk language / 1k words</td>
+      <td>{{ "%.2f" % r.prior_sentiment.risk_language_density }}</td>
+      <td>{{ "%.2f" % r.sentiment.risk_language_density }}</td><td></td>
+    </tr>
+    <tr>
+      <td>Hedging terms / 1k words</td>
+      <td>{{ "%.2f" % r.prior_sentiment.hedging_density }}</td>
+      <td>{{ "%.2f" % r.sentiment.hedging_density }}</td><td></td>
+    </tr>
+  </table>
+
+  <h3>Hedging evidence (FY{{ r.current_year }})</h3>
+  {% for q in r.sentiment.hedging_evidence %}
+  <p class="quote">“{{ q.quote }}” <span class="anchor">{{ q.term }} · {{ q.anchor }}</span></p>
+  {% endfor %}
+
+  <h3>Risk-language evidence (FY{{ r.current_year }})</h3>
+  {% for q in r.sentiment.risk_evidence %}
+  <p class="quote">“{{ q.quote }}” <span class="anchor">{{ q.term }} · {{ q.anchor }}</span></p>
+  {% endfor %}
+
+  <h2>Extraction provenance</h2>
+  <table>
+    <tr><th>Item</th><th>Strategy</th><th>Confidence</th></tr>
+    {% for item, meta in r.section_meta.items() %}
+    <tr><td>{{ item }}</td><td>{{ meta["strategy"] }}</td>
+        <td>{{ "%.3f" % meta["confidence"] }}</td></tr>
+    {% endfor %}
+  </table>
+</main>
+</body>
+</html>

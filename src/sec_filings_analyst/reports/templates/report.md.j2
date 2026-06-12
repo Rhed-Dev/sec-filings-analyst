@@ -1,0 +1,64 @@
+# {{ r.company.name }} ({{ r.company.ticker }}) — FY{{ r.current_year }} {{ r.form }} Analyst Report
+
+*Generated {{ r.generated_on.isoformat() }} · compares FY{{ r.prior_year }} → FY{{ r.current_year }}*
+
+## Executive brief
+
+{{ r.executive_brief }}
+
+## Risk factor changes (Item 1A)
+
+| Status | Risk factor | Similarity |
+|---|---|---|
+{% for c in r.diff.changes %}
+| {{ c.status.value | status_label }} | {{ c.title }} | {{ "%.2f" % c.similarity if c.similarity is not none else "—" }} |
+{% endfor %}
+
+**Totals:** {{ r.diff.summary_counts["added"] }} added · {{ r.diff.summary_counts["removed"] }} removed · {{ r.diff.summary_counts["modified"] }} modified · {{ r.diff.summary_counts["unchanged"] }} unchanged
+
+{% for c in r.diff.changes if c.status.value == "modified" %}
+### What changed: {{ c.title }}
+
+{% for s in c.sentence_changes %}
+- **{{ "+" if s.kind == "added" else "−" }}** {{ s.text }}
+{% endfor %}
+
+{% endfor %}
+## Section summaries (FY{{ r.current_year }})
+
+{% for item, summary in r.summaries.items() %}
+### Item {{ item }}
+
+{% for b in summary.bullets %}
+- {{ b.text }}{% if b.anchors %} `[{{ b.anchors | join(", ") }}]`{% endif %}
+
+{% endfor %}
+{% endfor %}
+## MD&A tone (Item 7)
+
+| Metric | FY{{ r.prior_year }} | FY{{ r.current_year }} |
+|---|---|---|
+| Optimism score (0–1) | {{ "%.3f" % r.prior_sentiment.optimism_score }} | {{ "%.3f" % r.sentiment.optimism_score }} |
+| Risk language / 1k words | {{ "%.2f" % r.prior_sentiment.risk_language_density }} | {{ "%.2f" % r.sentiment.risk_language_density }} |
+| Hedging terms / 1k words | {{ "%.2f" % r.prior_sentiment.hedging_density }} | {{ "%.2f" % r.sentiment.hedging_density }} |
+| Positive / negative hits | {{ r.prior_sentiment.positive_hits }} / {{ r.prior_sentiment.negative_hits }} | {{ r.sentiment.positive_hits }} / {{ r.sentiment.negative_hits }} |
+
+### Hedging evidence (FY{{ r.current_year }})
+
+{% for q in r.sentiment.hedging_evidence %}
+- *"{{ q.quote }}"* — `{{ q.term }}` `[{{ q.anchor }}]`
+{% endfor %}
+
+### Risk-language evidence (FY{{ r.current_year }})
+
+{% for q in r.sentiment.risk_evidence %}
+- *"{{ q.quote }}"* — `{{ q.term }}` `[{{ q.anchor }}]`
+{% endfor %}
+
+## Extraction provenance
+
+| Item | Strategy | Confidence |
+|---|---|---|
+{% for item, meta in r.section_meta.items() %}
+| {{ item }} | {{ meta["strategy"] }} | {{ "%.3f" % meta["confidence"] }} |
+{% endfor %}

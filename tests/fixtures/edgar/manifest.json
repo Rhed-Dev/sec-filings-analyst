@@ -1,0 +1,6 @@
+{
+  "https://www.sec.gov/files/company_tickers.json": "company_tickers.json",
+  "https://data.sec.gov/submissions/CIK0000123456.json": "submissions_CIK0000123456.json",
+  "https://www.sec.gov/Archives/edgar/data/123456/000012345626000015/mrid-20251231.htm": "mrid-20251231.htm",
+  "https://www.sec.gov/Archives/edgar/data/123456/000012345625000012/mrid-20241231.htm": "mrid-20241231.htm"
+}
